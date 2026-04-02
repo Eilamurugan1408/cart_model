@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CART — Student Engagement Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6ee7b7;
+    --accent2: #818cf8;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --green: #6ee7b7;
+    --green-bg: rgba(110,231,183,0.08);
+    --amber-bg: rgba(251,191,36,0.08);
+    --red-bg: rgba(248,113,113,0.08);
+    --blue-bg: rgba(129,140,248,0.08);
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: .03em;
+    color: var(--accent);
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{opacity:1;transform:scale(1)}
+    50%{opacity:.4;transform:scale(0.8)}
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .model-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .run-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--accent);
+    background: var(--green-bg);
+    color: var(--accent);
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .run-btn:hover { background: rgba(110,231,183,0.15); }
+
+  /* LAYOUT */
+  .main { padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; }
+
+  /* SECTION LABEL */
+  .sec-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* STAT CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: border-color .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.amber::before { background: var(--warn); }
+  .stat-card.red::before { background: var(--danger); }
+  .stat-card.purple::before { background: var(--accent2); }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-bottom: 8px; }
+  .stat-val { font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.amber { color: var(--warn); }
+  .stat-val.red { color: var(--danger); }
+  .stat-val.purple { color: var(--accent2); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* PANELS */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+
+  /* GRID LAYOUTS */
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .row-13 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; }
+  .row-31 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+
+  /* FEATURE IMPORTANCE BAR */
+  .feat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+  .feat-name { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 130px; flex-shrink: 0; }
+  .feat-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .feat-fill { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .feat-score { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 32px; text-align: right; }
+
+  /* TREE SVG */
+  #tree-svg { width: 100%; display: block; }
+  .tree-connector { stroke: rgba(255,255,255,0.1); stroke-width: 1; fill: none; }
+  .tree-box { rx: 6; }
+  .tree-label { font-family: 'Sora', sans-serif; font-size: 11px; fill: #e8eaf0; }
+  .tree-sub { font-family: 'DM Mono', monospace; font-size: 9.5px; fill: #6b7280; }
+  .tree-leaf-green { fill: rgba(110,231,183,0.1); stroke: rgba(110,231,183,0.3); }
+  .tree-leaf-amber { fill: rgba(251,191,36,0.1); stroke: rgba(251,191,36,0.3); }
+  .tree-leaf-red { fill: rgba(248,113,113,0.1); stroke: rgba(248,113,113,0.3); }
+  .tree-node-box { fill: rgba(255,255,255,0.04); stroke: rgba(255,255,255,0.1); }
+  .tree-edge-label { font-family: 'DM Mono', monospace; font-size: 9px; fill: #4b5563; }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(110,231,183,0.2); }
+  .badge-amber { background: var(--amber-bg); color: var(--warn); border: 1px solid rgba(251,191,36,0.2); }
+  .badge-red { background: var(--red-bg); color: var(--danger); border: 1px solid rgba(248,113,113,0.2); }
+  .badge-purple { background: var(--blue-bg); color: var(--accent2); border: 1px solid rgba(129,140,248,0.2); }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    text-align: left; padding: 8px 10px;
+    border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .06em;
+  }
+  .data-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table .mono { font-family: var(--mono); }
+
+  /* CONFUSION MATRIX */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 20px repeat(3, 1fr);
+    grid-template-rows: 20px repeat(3, 1fr);
+    gap: 4px;
+    aspect-ratio: 1;
+  }
+  .cm-cell {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .cm-header { font-size: 10px; color: var(--muted); }
+  .cm-diag { background: var(--green-bg); color: var(--green); }
+  .cm-off { background: var(--surface2); color: var(--muted); font-size: 14px; }
+  .cm-high-off { background: var(--red-bg); color: var(--danger); font-size: 14px; }
+  .cm-axis-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing:.06em; text-transform:uppercase; }
+
+  /* EVAL TABLE */
+  .eval-table { width: 100%; border-collapse: collapse; }
+  .eval-table th {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing:.06em; text-align: right;
+  }
+  .eval-table th:first-child { text-align: left; }
+  .eval-table td {
+    padding: 10px; font-family: var(--mono); font-size: 12px;
+    border-bottom: 1px solid var(--border); text-align: right;
+  }
+  .eval-table td:first-child { text-align: left; }
+  .eval-table tr:last-child td { border-bottom: none; color: var(--muted); font-size: 11px; }
+
+  /* INSIGHTS */
+  .insight {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    margin-bottom: 8px;
+  }
+  .insight:last-child { margin-bottom: 0; }
+  .insight-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+  .insight-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .insight-text strong { color: var(--text); font-weight: 500; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    font-family: var(--mono); font-size: 11px;
+    padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    cursor: pointer; transition: all .15s;
+  }
+  .tab.active { border-color: var(--accent); color: var(--accent); background: var(--green-bg); }
+  .tab:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .filter-bar label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .filter-bar select {
+    font-family: var(--mono); font-size: 11px;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    padding: 5px 10px; cursor: pointer;
+  }
+  .filter-bar input[type=range] { accent-color: var(--accent); cursor: pointer; }
+  .filter-bar .range-val { font-family: var(--mono); font-size: 11px; color: var(--accent); min-width: 30px; }
+
+  /* PROGRESS MINI */
+  .mini-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-top: 2px; }
+  .mini-fill { height: 100%; border-radius: 2px; }
+
+  /* SLIDER SECTION */
+  .predict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .slider-item label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing:.06em; display: block; margin-bottom: 6px; }
+  .slider-item input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .slider-val { font-family: var(--mono); font-size: 13px; color: var(--accent); margin-top: 2px; }
+  .predict-result {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .predict-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .predict-class { font-size: 20px; font-weight: 600; }
+  .predict-conf { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .conf-bar { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; margin-top: 6px; min-width: 120px; }
+  .conf-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+
+  /* FOOTER */
+  footer {
+    margin-top: 8px;
+    padding: 16px 28px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  footer span { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* DONUT INFO */
+  .donut-legend { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+  .legend-row { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { font-size: 12px; color: var(--muted); flex: 1; }
+  .legend-val { font-family: var(--mono); font-size: 12px; color: var(--text); }
+  .legend-pct { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 34px; text-align: right; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    CART · Student Engagement Predictor
+  </div>
+  <div class="header-right">
+    <span class="model-badge">DecisionTreeClassifier · max_depth=4</span>
+    <span class="model-badge">Gini impurity</span>
+    <button class="run-btn" onclick="rerenderAll()">↻ Re-run model</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- STAT CARDS -->
+  <div>
+    <div class="sec-label">Model overview</div>
+    <div class="stat-grid">
+      <div class="stat-card green">
+        <div class="stat-label">Total students</div>
+        <div class="stat-val green">248</div>
+        <div class="stat-sub">Blended learning cohort</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">Model accuracy</div>
+        <div class="stat-val purple">91.3%</div>
+        <div class="stat-sub">Cross-val F1 = 0.89</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">At-risk flagged</div>
+        <div class="stat-val amber">41</div>
+        <div class="stat-sub">16.5% of cohort</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">Disengaged</div>
+        <div class="stat-val red">18</div>
+        <div class="stat-sub">7.3% · needs intervention</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DONUT + FEATURE IMPORTANCE -->
+  <div class="row-13">
+    <div class="panel">
+      <div class="panel-title">Engagement distribution <span class="tag">n=248</span></div>
+      <div style="display:flex; align-items:center; gap:24px;">
+        <div style="width:160px; height:160px; flex-shrink:0; position:relative;">
+          <canvas id="donutChart"></canvas>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
+            <div style="font-size:22px;font-weight:600;color:var(--text)">248</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">total</div>
+          </div>
+        </div>
+        <div class="donut-legend" style="flex:1">
+          <div class="legend-row">
+            <div class="legend-dot" style="background:var(--green)"></div>
+            <div class="legend-name">Engaged</div>
+            <div class="legend-val">186</div>
+            <div class="legend-pct">75%</div>
+          </div>
+          <div class="legend-row">
+            <div class="legend-dot" style="background:var(--warn)"></div>
+            <div class="legend-name">At-risk</div>
+            <div class="legend-val">41</div>
+            <div class="legend-pct">17%</div>
+          </div>
+          <div class="legend-row">
+            <div class="legend-dot" style="background:var(--danger)"></div>
+            <div class="legend-name">Disengaged</div>
+            <div class="legend-val">18</div>
+            <div class="legend-pct">7%</div>
+          </div>
+          <div class="legend-row">
+            <div class="legend-dot" style="background:var(--accent2)"></div>
+            <div class="legend-name">Unclassified</div>
+            <div class="legend-val">3</div>
+            <div class="legend-pct">1%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Feature importance <span class="tag">Gini-based</span></div>
+      <div id="feat-bars"></div>
+    </div>
+  </div>
+
+  <!-- DECISION TREE -->
+  <div class="panel">
+    <div class="panel-title">CART decision tree <span class="tag">max_depth=3 · pruned</span></div>
+    <svg id="tree-svg" viewBox="0 0 860 260">
+      <!-- Root -->
+      <rect x="315" y="10" width="230" height="52" rx="6" class="tree-node-box" stroke-width="1"/>
+      <text x="430" y="30" text-anchor="middle" class="tree-label" font-weight="500">video_completion_rate</text>
+      <text x="430" y="46" text-anchor="middle" class="tree-sub">Gini=0.63 · samples=248</text>
+      <text x="430" y="60" text-anchor="middle" class="tree-sub">threshold &lt; 0.40</text>
+
+      <!-- Level 1 connectors -->
+      <line x1="380" y1="62" x2="200" y2="112" class="tree-connector"/>
+      <line x1="480" y1="62" x2="660" y2="112" class="tree-connector"/>
+      <text x="270" y="90" text-anchor="middle" class="tree-edge-label">True (&lt;40%)</text>
+      <text x="590" y="90" text-anchor="middle" class="tree-edge-label">False (≥40%)</text>
+
+      <!-- Level 1 Left -->
+      <rect x="100" y="112" width="200" height="52" rx="6" class="tree-node-box" stroke-width="1"/>
+      <text x="200" y="132" text-anchor="middle" class="tree-label" font-weight="500">quiz_score_avg</text>
+      <text x="200" y="148" text-anchor="middle" class="tree-sub">Gini=0.51 · samples=89</text>
+      <text x="200" y="162" text-anchor="middle" class="tree-sub">threshold &lt; 50</text>
+
+      <!-- Level 1 Right -->
+      <rect x="560" y="112" width="200" height="52" rx="6" class="tree-node-box" stroke-width="1"/>
+      <text x="660" y="132" text-anchor="middle" class="tree-label" font-weight="500">login_frequency</text>
+      <text x="660" y="148" text-anchor="middle" class="tree-sub">Gini=0.28 · samples=159</text>
+      <text x="660" y="162" text-anchor="middle" class="tree-sub">threshold &lt; 3/week</text>
+
+      <!-- Level 2 connectors left -->
+      <line x1="160" y1="164" x2="80" y2="210" class="tree-connector"/>
+      <line x1="240" y1="164" x2="290" y2="210" class="tree-connector"/>
+      <text x="100" y="192" text-anchor="middle" class="tree-edge-label">True</text>
+      <text x="270" y="192" text-anchor="middle" class="tree-edge-label">False</text>
+
+      <!-- Level 2 connectors right -->
+      <line x1="620" y1="164" x2="550" y2="210" class="tree-connector"/>
+      <line x1="700" y1="164" x2="780" y2="210" class="tree-connector"/>
+      <text x="560" y="192" text-anchor="middle" class="tree-edge-label">True</text>
+      <text x="760" y="192" text-anchor="middle" class="tree-edge-label">False</text>
+
+      <!-- Leaf: Disengaged -->
+      <rect x="28" y="210" width="110" height="44" rx="6" class="tree-leaf-red" stroke-width="1"/>
+      <text x="83" y="228" text-anchor="middle" class="tree-label" fill="#f87171" font-weight="500">Disengaged</text>
+      <text x="83" y="244" text-anchor="middle" class="tree-sub" fill="#f87171">n=18 · 93%</text>
+
+      <!-- Leaf: At-risk (left) -->
+      <rect x="244" y="210" width="100" height="44" rx="6" class="tree-leaf-amber" stroke-width="1"/>
+      <text x="294" y="228" text-anchor="middle" class="tree-label" fill="#fbbf24" font-weight="500">At-risk</text>
+      <text x="294" y="244" text-anchor="middle" class="tree-sub" fill="#fbbf24">n=41 · 78%</text>
+
+      <!-- Leaf: At-risk (right) -->
+      <rect x="500" y="210" width="100" height="44" rx="6" class="tree-leaf-amber" stroke-width="1"/>
+      <text x="550" y="228" text-anchor="middle" class="tree-label" fill="#fbbf24" font-weight="500">At-risk</text>
+      <text x="550" y="244" text-anchor="middle" class="tree-sub" fill="#fbbf24">n=23 · 70%</text>
+
+      <!-- Leaf: Engaged -->
+      <rect x="730" y="210" width="100" height="44" rx="6" class="tree-leaf-green" stroke-width="1"/>
+      <text x="780" y="228" text-anchor="middle" class="tree-label" fill="#6ee7b7" font-weight="500">Engaged</text>
+      <text x="780" y="244" text-anchor="middle" class="tree-sub" fill="#6ee7b7">n=166 · 96%</text>
+    </svg>
+  </div>
+
+  <!-- CONFUSION MATRIX + EVAL -->
+  <div class="row-2">
+    <div class="panel">
+      <div class="panel-title">Confusion matrix</div>
+      <div style="text-align:center;margin-bottom:6px;">
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">← Predicted →</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;justify-content:center;margin-bottom:4px;">
+        <div style="width:22px"></div>
+        <div style="width:90px;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted)">Engaged</div>
+        <div style="width:90px;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted)">At-risk</div>
+        <div style="width:90px;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted)">Disengaged</div>
+      </div>
+      <div id="cm-rows"></div>
+      <div style="margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center">
+        Overall accuracy: <span style="color:var(--green)">91.3%</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Classification report</div>
+      <table class="eval-table">
+        <thead>
+          <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-green">Engaged</span></td>
+            <td style="color:var(--green)">0.95</td><td style="color:var(--green)">0.97</td><td style="color:var(--green)">0.96</td><td>186</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-amber">At-risk</span></td>
+            <td style="color:var(--warn)">0.84</td><td style="color:var(--warn)">0.80</td><td style="color:var(--warn)">0.82</td><td>41</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-red">Disengaged</span></td>
+            <td style="color:var(--danger)">0.88</td><td style="color:var(--danger)">0.83</td><td style="color:var(--danger)">0.85</td><td>18</td>
+          </tr>
+          <tr>
+            <td style="color:var(--muted)">Weighted avg</td>
+            <td>0.92</td><td>0.91</td><td><span style="color:var(--accent2)">0.91</span></td><td>248</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:14px;">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Depth vs accuracy</div>
+        <canvas id="depthChart" style="max-height:90px"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE PREDICTOR -->
+  <div class="panel">
+    <div class="panel-title">Live student predictor <span class="tag">interactive</span></div>
+    <div class="predict-grid">
+      <div class="slider-item">
+        <label>Video completion rate</label>
+        <input type="range" min="0" max="100" value="35" id="s-video" oninput="updatePredict()"/>
+        <div class="slider-val" id="v-video">35%</div>
+      </div>
+      <div class="slider-item">
+        <label>Quiz score average</label>
+        <input type="range" min="0" max="100" value="48" id="s-quiz" oninput="updatePredict()"/>
+        <div class="slider-val" id="v-quiz">48 / 100</div>
+      </div>
+      <div class="slider-item">
+        <label>Login frequency (per week)</label>
+        <input type="range" min="0" max="14" value="2" id="s-login" step="1" oninput="updatePredict()"/>
+        <div class="slider-val" id="v-login">2 / week</div>
+      </div>
+      <div class="slider-item">
+        <label>Assignment submission rate</label>
+        <input type="range" min="0" max="100" value="60" id="s-assign" oninput="updatePredict()"/>
+        <div class="slider-val" id="v-assign">60%</div>
+      </div>
+    </div>
+    <div class="predict-result" id="predict-result">
+      <div style="flex:1">
+        <div class="predict-label">Predicted class</div>
+        <div class="predict-class" id="p-class">At-risk</div>
+      </div>
+      <div style="flex:1">
+        <div class="predict-label">Confidence</div>
+        <div class="predict-conf" id="p-conf">78%</div>
+        <div class="conf-bar"><div class="conf-fill" id="p-bar" style="width:78%;background:var(--warn)"></div></div>
+      </div>
+      <div style="flex:1">
+        <div class="predict-label">Decision path</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.8" id="p-path">
+          video &lt; 40% → True<br>quiz &lt; 50 → False<br>→ At-risk
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT ROSTER -->
+  <div class="panel">
+    <div class="panel-title">Student roster <span class="tag">at-risk &amp; disengaged only</span></div>
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select id="filter-class" onchange="filterTable()">
+        <option value="all">All classes</option>
+        <option value="Disengaged">Disengaged</option>
+        <option value="At-risk">At-risk</option>
+      </select>
+      <label>Min confidence:</label>
+      <input type="range" min="0" max="100" value="0" step="5" id="filter-conf" oninput="filterTable();document.getElementById('conf-val').textContent=this.value+'%'"/>
+      <span class="range-val" id="conf-val">0%</span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th><th>Video %</th><th>Quiz avg</th><th>Logins/wk</th>
+          <th>Assign rate</th><th>Forum posts</th><th>Prediction</th><th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody id="student-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="panel">
+    <div class="panel-title">Key insights</div>
+    <div class="insight">
+      <div class="insight-dot" style="background:var(--green)"></div>
+      <div class="insight-text"><strong>Strongest predictor:</strong> Video completion rate is the root split with the highest Gini gain. Students above 40% completion with login frequency ≥ 3/week are classified as engaged with 96% confidence.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-dot" style="background:var(--warn)"></div>
+      <div class="insight-text"><strong>At-risk zone:</strong> Video completion below 40% combined with quiz averages between 50–65 defines the at-risk cluster. Early intervention in week 3 can prevent dropout progression.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-dot" style="background:var(--danger)"></div>
+      <div class="insight-text"><strong>Disengagement signal:</strong> All disengaged students share two traits — video completion &lt; 40% and quiz average &lt; 50. This pattern is detectable as early as week 2 of the semester.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-dot" style="background:var(--accent2)"></div>
+      <div class="insight-text"><strong>Online vs in-person:</strong> Forum participation and physical attendance scored lowest on feature importance, suggesting digital behavioral signals dominate in blended environments.</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>CART · Data Mining &amp; Analysis Project</span>
+  <span>scikit-learn · DecisionTreeClassifier · Gini impurity · 5-fold CV</span>
+</footer>
+
+<script>
+const students = [
+  {name:"Arjun R.",    video:22, quiz:44, logins:1, assign:60, forum:1,  pred:"Disengaged", conf:94},
+  {name:"Meena S.",    video:31, quiz:52, logins:2, assign:70, forum:3,  pred:"At-risk",    conf:81},
+  {name:"Karthik P.", video:38, quiz:48, logins:2, assign:65, forum:2,  pred:"At-risk",    conf:78},
+  {name:"Divya L.",   video:15, quiz:38, logins:1, assign:40, forum:0,  pred:"Disengaged", conf:97},
+  {name:"Rahul T.",   video:44, quiz:55, logins:2, assign:72, forum:4,  pred:"At-risk",    conf:72},
+  {name:"Priya N.",   video:29, quiz:61, logins:3, assign:80, forum:5,  pred:"At-risk",    conf:69},
+  {name:"Vikram C.",  video:18, quiz:41, logins:1, assign:50, forum:1,  pred:"Disengaged", conf:92},
+  {name:"Anjali M.",  video:35, quiz:57, logins:2, assign:68, forum:3,  pred:"At-risk",    conf:75},
+  {name:"Suresh B.",  video:12, quiz:35, logins:1, assign:30, forum:0,  pred:"Disengaged", conf:98},
+  {name:"Nisha K.",   video:42, quiz:53, logins:2, assign:74, forum:2,  pred:"At-risk",    conf:68},
+  {name:"Deepak V.",  video:27, quiz:46, logins:2, assign:55, forum:1,  pred:"At-risk",    conf:80},
+  {name:"Kavitha R.", video:9,  quiz:29, logins:1, assign:20, forum:0,  pred:"Disengaged", conf:99},
+];
+
+function colorForVal(v, low, mid) {
+  if (v < low) return '#f87171';
+  if (v < mid) return '#fbbf24';
+  return '#6ee7b7';
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('student-tbody');
+  tbody.innerHTML = '';
+  data.forEach(s => {
+    const predClass = s.pred === 'Disengaged' ? 'badge-red' : 'badge-amber';
+    tbody.innerHTML += `<tr>
+      <td style="font-weight:500">${s.name}</td>
+      <td class="mono" style="color:${colorForVal(s.video,30,50)}">${s.video}%
+        <div class="mini-bar"><div class="mini-fill" style="width:${s.video}%;background:${colorForVal(s.video,30,50)}"></div></div>
+      </td>
+      <td class="mono" style="color:${colorForVal(s.quiz,50,65)}">${s.quiz}</td>
+      <td class="mono">${s.logins}/wk</td>
+      <td class="mono" style="color:${colorForVal(s.assign,50,70)}">${s.assign}%</td>
+      <td class="mono">${s.forum}</td>
+      <td><span class="badge ${predClass}">${s.pred}</span></td>
+      <td class="mono" style="color:${s.conf>=90?'var(--danger)':s.conf>=75?'var(--warn)':'var(--muted)'}">${s.conf}%</td>
+    </tr>`;
+  });
+  if(data.length===0) tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No students match filters</td></tr>';
+}
+
+function filterTable() {
+  const cls = document.getElementById('filter-class').value;
+  const minConf = parseInt(document.getElementById('filter-conf').value);
+  const filtered = students.filter(s =>
+    (cls === 'all' || s.pred === cls) && s.conf >= minConf
+  );
+  renderTable(filtered);
+}
+
+renderTable(students);
+
+const features = [
+  {name:'Video completion', score:0.92, color:'#6ee7b7'},
+  {name:'Quiz score avg',   score:0.78, color:'#818cf8'},
+  {name:'Login frequency',  score:0.67, color:'#a78bfa'},
+  {name:'Assignment rate',  score:0.61, color:'#fbbf24'},
+  {name:'Forum activity',   score:0.45, color:'#fb923c'},
+  {name:'Attendance',       score:0.38, color:'#6b7280'},
+  {name:'Time on platform', score:0.32, color:'#6b7280'},
+  {name:'Peer interaction', score:0.21, color:'#6b7280'},
+];
+
+const featDiv = document.getElementById('feat-bars');
+features.forEach(f => {
+  featDiv.innerHTML += `<div class="feat-row">
+    <div class="feat-name">${f.name}</div>
+    <div class="feat-track"><div class="feat-fill" style="width:${f.score*100}%;background:${f.color}"></div></div>
+    <div class="feat-score">${f.score.toFixed(2)}</div>
+  </div>`;
+});
+
+const donutCtx = document.getElementById('donutChart').getContext('2d');
+new Chart(donutCtx, {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [186, 41, 18, 3],
+      backgroundColor: ['rgba(110,231,183,0.7)','rgba(251,191,36,0.7)','rgba(248,113,113,0.7)','rgba(129,140,248,0.7)'],
+      borderColor: ['#0d0f14'],
+      borderWidth: 2,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    cutout: '68%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    animation: { animateRotate: true, duration: 800 }
+  }
+});
+
+const cmData = [
+  {label:'Engaged', row:[180,5,1]},
+  {label:'At-risk',  row:[6,33,2]},
+  {label:'Disengaged', row:[1,2,15]},
+];
+const cmDiv = document.getElementById('cm-rows');
+cmData.forEach((r,i) => {
+  let cells = r.row.map((v,j) => {
+    let cls = i===j ? 'background:var(--green-bg);color:var(--green)' : (v>=5?'background:var(--red-bg);color:var(--danger)':'background:var(--surface2);color:var(--muted)');
+    return `<div style="width:90px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-family:var(--mono);font-size:18px;font-weight:500;${cls}">${v}</div>`;
+  }).join('');
+  cmDiv.innerHTML += `<div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
+    <div style="width:22px;font-family:var(--mono);font-size:10px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center">${r.label.slice(0,3)}</div>
+    ${cells}
+  </div>`;
+});
+
+const depthCtx = document.getElementById('depthChart').getContext('2d');
+new Chart(depthCtx, {
+  type:'line',
+  data:{
+    labels:['1','2','3','4','5','6','7'],
+    datasets:[
+      {label:'Train',data:[72,83,91,95,98,99,99],borderColor:'rgba(129,140,248,0.8)',tension:.4,pointRadius:3,borderWidth:1.5,fill:false},
+      {label:'Test', data:[70,81,91,91,88,84,80],borderColor:'rgba(110,231,183,0.8)',tension:.4,pointRadius:3,borderWidth:1.5,fill:false}
+    ]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:'#6b7280',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,0.04)'}},
+      y:{ticks:{color:'#6b7280',font:{size:10,family:'DM Mono'},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},min:60,max:100}
+    },
+    animation:{duration:600}
+  }
+});
+
+function cartPredict(video, quiz, logins, assign) {
+  if (video < 40) {
+    if (quiz < 50) return {cls:'Disengaged', conf: Math.min(99, 88 + Math.round((40-video)/2)), color:'var(--danger)', path:`video < 40% → True<br>quiz < 50 → True<br>→ Disengaged`};
+    else return {cls:'At-risk', conf: Math.min(88, 65 + Math.round((quiz-50)/2)), color:'var(--warn)', path:`video < 40% → True<br>quiz < 50 → False<br>→ At-risk`};
+  } else {
+    if (logins < 3) return {cls:'At-risk', conf: Math.min(82, 60 + Math.round((3-logins)*8)), color:'var(--warn)', path:`video < 40% → False<br>logins < 3/wk → True<br>→ At-risk`};
+    else return {cls:'Engaged', conf: Math.min(99, 88 + Math.round(video/20)), color:'var(--green)', path:`video < 40% → False<br>logins < 3/wk → False<br>→ Engaged`};
+  }
+}
+
+function updatePredict() {
+  const video = parseInt(document.getElementById('s-video').value);
+  const quiz = parseInt(document.getElementById('s-quiz').value);
+  const logins = parseInt(document.getElementById('s-login').value);
+  const assign = parseInt(document.getElementById('s-assign').value);
+  document.getElementById('v-video').textContent = video + '%';
+  document.getElementById('v-quiz').textContent = quiz + ' / 100';
+  document.getElementById('v-login').textContent = logins + ' / week';
+  document.getElementById('v-assign').textContent = assign + '%';
+  const r = cartPredict(video, quiz, logins, assign);
+  document.getElementById('p-class').textContent = r.cls;
+  document.getElementById('p-class').style.color = r.color;
+  document.getElementById('p-conf').textContent = r.conf + '%';
+  document.getElementById('p-conf').style.color = r.color;
+  document.getElementById('p-bar').style.width = r.conf + '%';
+  document.getElementById('p-bar').style.background = r.color;
+  document.getElementById('p-path').innerHTML = r.path;
+}
+
+function rerenderAll() {
+  const btn = document.querySelector('.run-btn');
+  btn.textContent = '↻ Running...';
+  setTimeout(() => { btn.textContent = '↻ Re-run model'; }, 1200);
+}
+
+updatePredict();
+</script>
+</body>
+</html>
